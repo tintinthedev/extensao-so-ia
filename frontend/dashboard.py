@@ -9,6 +9,7 @@ from frontend.charts import render_history_charts
 from frontend.history import History
 from frontend.measurements import render_measurements
 from frontend.processes import render_processes
+from modelo.classificador import classificar_medicao
 
 REFRESH_SECONDS = 2.0
 HISTORY_SIZE = 10
@@ -42,6 +43,8 @@ def render_dashboard() -> None:
         )
         return
 
+    _render_diagnostico(metrics)
+
     _render_summary(metrics)
     render_history_charts(history)
     render_measurements(history)
@@ -63,3 +66,28 @@ def _render_summary(metrics: SystemMetrics) -> None:
         st.metric(
             "Escrita de disco", f"{metrics.disk_write_mb_s:.2f} MB/s", border=True
         )
+
+
+"""Classifica e apresenta o diagnóstico inteligente."""
+def _render_diagnostico(metrics: SystemMetrics) -> None:
+    try:
+        resultado = classificar_medicao(metrics)
+        st.subheader("Diagnóstico inteligente")
+        if resultado == 0:
+            st.success(
+                "Classificação do computador: USO LEVE"
+            )
+        else:
+            st.warning(
+                "Classificação do computador: USO INTENSO"
+            )
+        st.caption(
+            "Resultado produzido pelo modelo Perceptron "
+            "com base nas métricas atuais do computador."
+        )
+
+    except Exception as erro:
+        st.error(
+            f"Não foi possível realizar a classificação: {erro}"
+        )
+
