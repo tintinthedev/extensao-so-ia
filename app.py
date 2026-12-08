@@ -24,6 +24,10 @@ def live_dashboard() -> None:
 render_controls()
 
 st.title("Monitor do sistema")
+st.caption(
+    "Acompanhamento em tempo real de CPU, memória RAM, disco e processos "
+    "com classificação inteligente via Perceptron."
+)
 
 live_dashboard()
 open_processes_dialog()

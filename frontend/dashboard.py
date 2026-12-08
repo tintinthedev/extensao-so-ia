@@ -43,12 +43,20 @@ def render_dashboard() -> None:
         )
         return
 
+    _render_summary(metrics)
     _render_diagnostico(metrics)
 
-    _render_summary(metrics)
-    render_history_charts(history)
-    render_measurements(history)
-    render_processes(metrics)
+    aba_graficos, aba_processos, aba_historico = st.tabs([
+        "Gráficos em tempo real",
+        "Processos",
+        "Histórico de medições",
+    ])
+    with aba_graficos:
+        render_history_charts(history)
+    with aba_processos:
+        render_processes(metrics)
+    with aba_historico:
+        render_measurements(history)
 
 
 def _render_summary(metrics: SystemMetrics) -> None:
@@ -68,26 +76,90 @@ def _render_summary(metrics: SystemMetrics) -> None:
         )
 
 
-"""Classifica e apresenta o diagnóstico inteligente."""
+def _gerar_explicacao_e_recomendacao(
+    metrics: SystemMetrics, resultado: int
+) -> tuple[str, str]:
+    """Gera explicação e recomendação com base nos indicadores reais."""
+    fatores: list[str] = []
+    if metrics.cpu_percent >= 70.0:
+        fatores.append(f"CPU elevada ({metrics.cpu_percent:.1f}%)")
+    if metrics.ram_percent >= 75.0:
+        fatores.append(f"RAM alta ({metrics.ram_percent:.1f}%)")
+    disco_total = metrics.disk_read_mb_s + metrics.disk_write_mb_s
+    if disco_total >= 20.0:
+        fatores.append(
+            f"atividade intensa de disco ({disco_total:.2f} MB/s)"
+        )
+    if metrics.process_count >= 250:
+        fatores.append(f"muitos processos ativos ({metrics.process_count})")
+
+    resumo_indicadores = (
+        f"CPU em {metrics.cpu_percent:.1f}%, RAM em {metrics.ram_percent:.1f}%, "
+        f"disco em {metrics.disk_read_mb_s:.2f} MB/s (leitura) e "
+        f"{metrics.disk_write_mb_s:.2f} MB/s (escrita), com "
+        f"{metrics.process_count} processos."
+    )
+
+    if resultado == 0:
+        explicacao = (
+            f"Os indicadores atuais estão sob controle ({resumo_indicadores})."
+        )
+        recomendacao = (
+            "O sistema opera com folga; não há necessidade de encerrar "
+            "aplicativos no momento."
+        )
+        return explicacao, recomendacao
+
+    detalhe = (
+        f"Fatores em destaque: {', '.join(fatores)}."
+        if fatores
+        else f"Combinação de carga observada: {resumo_indicadores}"
+    )
+    explicacao = f"O modelo identificou padrão de carga elevada. {detalhe}"
+
+    if metrics.cpu_percent >= 70.0 or metrics.ram_percent >= 75.0:
+        recomendacao = (
+            "Verifique a tabela de processos abaixo e considere fechar "
+            "programas pesados ou abas desnecessárias para aliviar CPU/RAM."
+        )
+    else:
+        recomendacao = (
+            "Acompanhe os gráficos e a lista de processos para identificar "
+            "picos de leitura/escrita ou tarefas em segundo plano."
+        )
+    return explicacao, recomendacao
+
+
 def _render_diagnostico(metrics: SystemMetrics) -> None:
+    """Classifica e apresenta o diagnóstico inteligente."""
     try:
         resultado = classificar_medicao(metrics)
-        st.subheader("Diagnóstico inteligente")
-        if resultado == 0:
-            st.success(
-                "Classificação do computador: USO LEVE"
-            )
-        else:
-            st.warning(
-                "Classificação do computador: USO INTENSO"
-            )
-        st.caption(
-            "Resultado produzido pelo modelo Perceptron "
-            "com base nas métricas atuais do computador."
+        explicacao, recomendacao = _gerar_explicacao_e_recomendacao(
+            metrics, resultado
         )
+        with st.container(border=True):
+            st.subheader("Diagnóstico inteligente")
+            if resultado == 0:
+                st.success(
+                    "Previsão da IA: Uso leve",
+                    icon=":material/check_circle:",
+                )
+            else:
+                st.warning(
+                    "Previsão da IA: Uso intenso",
+                    icon=":material/warning:",
+                )
+            st.markdown(f"**Explicação:** {explicacao}")
+            st.markdown(f"**Recomendação:** {recomendacao}")
+            st.caption(
+                "Resultado produzido pelo modelo Perceptron com base nas "
+                "métricas atuais do computador. A classificação não representa "
+                "diagnóstico definitivo de defeito."
+            )
 
     except Exception as erro:
         st.error(
-            f"Não foi possível realizar a classificação: {erro}"
+            f"Não foi possível realizar a classificação: {erro}",
+            icon=":material/error:",
         )
 
