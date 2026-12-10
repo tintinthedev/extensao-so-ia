@@ -66,7 +66,7 @@ A interface abre em `http://localhost:8501`.
 
 ## Modelo de Inteligência Artificial
 
-O projeto utiliza um **Perceptron simples**, implementado com a biblioteca Scikit-learn, para classificar o nível de utilização do computador a partir das métricas coletadas pelo monitoramento.
+O projeto utiliza um **Perceptron simples**, implementado com a biblioteca `Scikit-learn`, para classificar o nível de utilização do computador a partir das métricas coletadas pelo monitoramento.
 
 A classificação possui duas categorias:
 
@@ -82,7 +82,8 @@ O modelo recebe cinco informações coletadas pelo sistema:
 3. Taxa de leitura do disco (MB/s).
 4. Taxa de escrita do disco (MB/s).
 5. Quantidade de processos em execução.
-   As colunas `contexto` e `sessao` presentes no conjunto de dados servem para identificar a situação e a origem das medições. Elas não são utilizadas como entradas do Perceptron.
+
+As colunas `contexto` e `sessao` presentes no conjunto de dados servem para identificar a situação e a origem das medições. Elas não são utilizadas como entradas do Perceptron.
 
 ### Base de dados
 
